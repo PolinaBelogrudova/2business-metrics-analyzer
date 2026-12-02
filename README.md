@@ -15,43 +15,19 @@
 
 ## 📁 Структура проекта
 business-metrics-analyzer/
-├── .gitignore # Исключённые файлы (*.db, pycache, .venv)
-├── README.md # Документация проекта
-├── requirements.txt # Зависимости Python
-├── alembic.ini # Конфигурация Alembic
-├── alembic/ # Миграции базы данных
-│ ├── env.py # Окружение Alembic
-│ ├── script.py.mako # Шаблон миграций
-│ └── versions/ # Файлы миграций
-│ └── 0d46a534c076_init_tables.py
-├── src/ # Исходный код
-│ ├── init.py
-│ ├── database.py # Подключение к БД (SQLAlchemy)
-│ ├── queries.py # Аналитические запросы
-│ ├── seed.py # Скрипт генерации данных
-│ └── models/ # Модели SQLAlchemy 2.0
-│ ├── init.py
-│ ├── role.py # Роли пользователей
-│ ├── user.py # Пользователи
-│ ├── category.py # Категории товаров
-│ ├── product.py # Товары
-│ ├── sale.py # Продажи
-│ ├── report.py # Отчёты
-│ ├── metric_setting.py # Настройки метрик
-│ └── kpi.py # KPI показатели
-├── scripts/ # Скрипты
-│ ├── seed_data.py # Генерация тестовых данных (Faker)
-│ └── reset_db.py # Очистка базы данных
-├── tests/ # Тесты
-│ ├── init.py
-│ └── test_queries.py # Тесты аналитических запросов
-└── docs/ # Документация
-├── control_questions.md # Контрольные вопросы
-├── architecture/ # Архитектура проекта
-│ └── README.md # C4-диаграммы, паттерны, ADR
-└── database/
-├── er_diagram.png # ER-диаграмма
-└── schema.md # Описание схемы БД
+-.gitignore # Исключённые файлы (*.db, pycache, .venv)
+- README.md # Документация проекта
+- requirements.txt # Зависимости Python
+- alembic.ini # Конфигурация Alembic
+- lembic/ # Миграции базы данных/ env.py # Окружение Alembic / script.py.mako # Шаблон миграций/ versions/ # Файлы миграций / 0d46a534c076_init_tables.py
+- src/ # Исходный код / init.py / database.py # Подключение к БД (SQLAlchemy) / queries.py # Аналитические запросы / seed.py # Скрипт генерации данных
+- models/ # Модели SQLAlchemy 2.0 / init.py / role.py # Роли пользователей / user.py # Пользователи / category.py # Категории товаров / product.py # Товары / sale.py # Продажи / report.py # Отчёты / metric_setting.py # Настройки метрик / kpi.py # KPI показатели
+- scripts/ # Скрипты / seed_data.py # Генерация тестовых данных (Faker) / reset_db.py # Очистка базы данных
+- tests/ # Тесты / init.py / test_queries.py # Тесты аналитических запросов
+- docs/ # Документация
+- control_questions.md # Контрольные вопросы
+- architecture/ # Архитектура проекта / README.md # C4-диаграммы, паттерны, ADR
+- database/ er_diagram.png # ER-диаграмма / schema.md # Описание схемы БД
 
 
 

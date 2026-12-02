@@ -14,8 +14,8 @@
 - Покрытие кода тестами (pytest)
 
 ## 📁 Структура проекта
-business-metrics-analyzer/
--.gitignore # Исключённые файлы (*.db, pycache, .venv)
+business-metrics-analyzer
+- .gitignore # Исключённые файлы (*.db, pycache, .venv)
 - README.md # Документация проекта
 - requirements.txt # Зависимости Python
 - alembic.ini # Конфигурация Alembic

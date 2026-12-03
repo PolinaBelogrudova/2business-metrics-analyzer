@@ -17,5 +17,5 @@ class Kpi(Base):
     metric: Mapped["MetricSetting"] = relationship(back_populates="kpis")
     user: Mapped["User"] = relationship(back_populates="kpis")
 
-    def repr(self) -> str:
+    def __repr__(self) -> str:
         return f"Kpi(id={self.id!r}, period={self.period!r})"

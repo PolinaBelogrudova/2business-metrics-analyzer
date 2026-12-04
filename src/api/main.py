@@ -1,24 +1,17 @@
-from fastapi import FastAPI, Depends, HTTPException, BackgroundTasks
+from fastapi import FastAPI, Depends, HTTPException
 from src.api.errors import (
-    not_found_handler,
-    validation_handler,
-    conflict_handler,
-    domain_handler,
+    not_found_handler, validation_handler, conflict_handler, domain_handler
 )
 from src.domain.exceptions import (
-    DomainError,
-    NotFoundError,
-    ValidationError,
-    ConflictError,
+    DomainError, NotFoundError, ValidationError, ConflictError
 )
 from src.services.sale_service import SaleService
-from src.services.kpi_service import KpiService
 from src.schemas.sale import SaleCreate, SaleRead, SaleUpdate
 from src.uow import UnitOfWork
+from src.worker import recalculate_kpi_task
 
-app = FastAPI(title="Business Metrics Analyzer")
+app = FastAPI(title="Business Metrics Analyzer (Variant A)")
 
-# Регистрируем обработчики исключений
 app.add_exception_handler(NotFoundError, not_found_handler)
 app.add_exception_handler(ValidationError, validation_handler)
 app.add_exception_handler(ConflictError, conflict_handler)
@@ -31,7 +24,6 @@ def get_sale_service(uow: UnitOfWork = Depends(get_uow)):
     return SaleService(uow)
 
 # --- Эндпоинты для продаж (Sales) ---
-
 @app.post("/sales", response_model=SaleRead, status_code=201, tags=["Sales"])
 def create_sale(data: SaleCreate, service: SaleService = Depends(get_sale_service)):
     return service.create(data)
@@ -52,13 +44,8 @@ def update_sale(sale_id: int, data: SaleUpdate, service: SaleService = Depends(g
 def delete_sale(sale_id: int, service: SaleService = Depends(get_sale_service)):
     service.delete(sale_id)
 
-# --- Эндпоинты для KPI ---
-
-def _recalculate_kpi(month: str):
-    uow = UnitOfWork()
-    KpiService(uow).calculate_for_month(month)
-
+# --- KPI через Celery ---
 @app.post("/kpi/{month}/recalculate", tags=["KPI"])
-async def recalculate_kpi(month: str, background_tasks: BackgroundTasks):
-    background_tasks.add_task(_recalculate_kpi, month)
-    return {"status": "accepted", "month": month}
+async def recalculate_kpi(month: str):
+    task = recalculate_kpi_task.delay(month)
+    return {"status": "accepted", "month": month, "task_id": task.id}

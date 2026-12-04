@@ -1,0 +1,47 @@
+from src.domain.exceptions import NotFoundError, ValidationError
+from src.schemas.sale import SaleCreate, SaleUpdate, SaleRead
+from src.models.sale import Sale
+from src.uow import UnitOfWork
+
+class SaleService:
+    def __init__(self, uow: UnitOfWork):
+        self.uow = uow
+
+    def create(self, data: SaleCreate) -> SaleRead:
+        with self.uow:
+            # Проверка существования товара (пока заглушка, так как нет ProductRepository)
+            # if not self.uow.products.get(data.product_id):
+            #     raise ValidationError(f"Товар {data.product_id} не существует", field="product_id")
+            
+            sale = Sale(**data.model_dump())
+            self.uow.sales.add(sale)
+            self.uow.commit()
+            return SaleRead.model_validate(sale)
+
+    def get(self, sale_id: int) -> SaleRead:
+        with self.uow:
+            sale = self.uow.sales.get(sale_id)
+            if not sale:
+                raise NotFoundError(f"Продажа {sale_id} не найдена")
+            return SaleRead.model_validate(sale)
+
+    def list_by_month(self, month: str) -> list[SaleRead]:
+        with self.uow:
+            return [SaleRead.model_validate(s) for s in self.uow.sales.list_by_month(month)]
+
+    def update(self, sale_id: int, data: SaleUpdate) -> SaleRead:
+        with self.uow:
+            sale = self.uow.sales.get(sale_id)
+            if not sale:
+                raise NotFoundError(f"Продажа {sale_id} не найдена")
+            for field, value in data.model_dump(exclude_unset=True).items():
+                setattr(sale, field, value)
+            self.uow.commit()
+            return SaleRead.model_validate(sale)
+
+    def delete(self, sale_id: int) -> None:
+        with self.uow:
+            if not self.uow.sales.get(sale_id):
+                raise NotFoundError(f"Продажа {sale_id} не найдена")
+            self.uow.sales.delete(sale_id)
+            self.uow.commit()

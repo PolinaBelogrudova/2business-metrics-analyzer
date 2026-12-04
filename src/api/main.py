@@ -1,4 +1,4 @@
-from fastapi import FastAPI, Depends, HTTPException
+from fastapi import FastAPI, Depends, HTTPException, BackgroundTasks
 from src.api.errors import (
     not_found_handler, validation_handler, conflict_handler, domain_handler
 )
@@ -6,11 +6,19 @@ from src.domain.exceptions import (
     DomainError, NotFoundError, ValidationError, ConflictError
 )
 from src.services.sale_service import SaleService
+from src.services.kpi_service import KpiService
 from src.schemas.sale import SaleCreate, SaleRead, SaleUpdate
 from src.uow import UnitOfWork
-from src.worker import recalculate_kpi_task
+import logging
 
-app = FastAPI(title="Business Metrics Analyzer (Variant A)")
+# Пытаемся импортировать Celery, чтобы сервер не падал, если его нет
+try:
+    from src.worker import recalculate_kpi_task
+    CELERY_AVAILABLE = True
+except ImportError:
+    CELERY_AVAILABLE = False
+
+app = FastAPI(title="Business Metrics Analyzer (Variants A & B)")
 
 app.add_exception_handler(NotFoundError, not_found_handler)
 app.add_exception_handler(ValidationError, validation_handler)
@@ -44,8 +52,23 @@ def update_sale(sale_id: int, data: SaleUpdate, service: SaleService = Depends(g
 def delete_sale(sale_id: int, service: SaleService = Depends(get_sale_service)):
     service.delete(sale_id)
 
-# --- KPI через Celery ---
-@app.post("/kpi/{month}/recalculate", tags=["KPI"])
-async def recalculate_kpi(month: str):
-    task = recalculate_kpi_task.delay(month)
-    return {"status": "accepted", "month": month, "task_id": task.id}
+# ==========================================
+# ВАРИАНТ А: Celery
+# ==========================================
+if CELERY_AVAILABLE:
+    @app.post("/kpi/{month}/recalculate/celery", tags=["KPI (Variant A)"])
+    async def recalculate_kpi_celery(month: str):
+        task = recalculate_kpi_task.delay(month)
+        return {"status": "accepted", "month": month, "task_id": task.id, "method": "Celery"}
+
+# ==========================================
+# ВАРИАНТ Б: BackgroundTasks
+# ==========================================
+def _recalculate_kpi_bg(month: str):
+    uow = UnitOfWork()
+    KpiService(uow).calculate_for_month(month)
+
+@app.post("/kpi/{month}/recalculate/background", tags=["KPI (Variant B)"])
+async def recalculate_kpi_background(month: str, background_tasks: BackgroundTasks):
+    background_tasks.add_task(_recalculate_kpi_bg, month)
+    return {"status": "accepted", "month": month, "method": "BackgroundTasks"}

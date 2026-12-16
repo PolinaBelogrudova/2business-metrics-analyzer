@@ -49,7 +49,4 @@ class SaleService:
 
     def _ensure_product_exists(self, product_id: int) -> None:
         if not self.uow.products.get(product_id):
-            raise ValidationError(
-                f"Товар {product_id} не существует",
-                field="product_id",
-            )
+            raise NotFoundError(f"Товар {product_id} не найден")

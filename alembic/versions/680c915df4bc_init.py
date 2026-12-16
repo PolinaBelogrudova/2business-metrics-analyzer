@@ -1,8 +1,8 @@
-"""init tables
+"""init
 
-Revision ID: 0d46a534c076
+Revision ID: 680c915df4bc
 Revises: 
-Create Date: 2026-12-02 21:54:27.290860
+Create Date: 2026-12-16 22:47:09.856651
 
 """
 from typing import Sequence, Union
@@ -12,7 +12,7 @@ import sqlalchemy as sa
 
 
 # revision identifiers, used by Alembic.
-revision: str = '0d46a534c076'
+revision: str = '680c915df4bc'
 down_revision: Union[str, Sequence[str], None] = None
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
@@ -85,11 +85,15 @@ def upgrade() -> None:
     op.create_table('sales',
     sa.Column('id', sa.Integer(), nullable=False),
     sa.Column('sale_date', sa.Date(), nullable=False),
+    sa.Column('month', sa.String(length=7), nullable=False),
     sa.Column('revenue', sa.Numeric(precision=12, scale=2), nullable=False),
     sa.Column('cost', sa.Numeric(precision=12, scale=2), nullable=False),
     sa.Column('orders_count', sa.Integer(), nullable=False),
     sa.Column('product_id', sa.Integer(), nullable=False),
     sa.Column('user_id', sa.Integer(), nullable=False),
+    sa.CheckConstraint('cost >= 0', name='ck_sales_cost_non_negative'),
+    sa.CheckConstraint('orders_count >= 1', name='ck_sales_orders_positive'),
+    sa.CheckConstraint('revenue > 0', name='ck_sales_revenue_positive'),
     sa.ForeignKeyConstraint(['product_id'], ['products.id'], ),
     sa.ForeignKeyConstraint(['user_id'], ['users.id'], ),
     sa.PrimaryKeyConstraint('id')

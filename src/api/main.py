@@ -52,18 +52,14 @@ def update_sale(sale_id: int, data: SaleUpdate, service: SaleService = Depends(g
 def delete_sale(sale_id: int, service: SaleService = Depends(get_sale_service)):
     service.delete(sale_id)
 
-# ==========================================
 # ВАРИАНТ А: Celery
-# ==========================================
 if CELERY_AVAILABLE:
     @app.post("/kpi/{month}/recalculate/celery", tags=["KPI (Variant A)"])
     async def recalculate_kpi_celery(month: str):
         task = recalculate_kpi_task.delay(month)
         return {"status": "accepted", "month": month, "task_id": task.id, "method": "Celery"}
 
-# ==========================================
 # ВАРИАНТ Б: BackgroundTasks
-# ==========================================
 def _recalculate_kpi_bg(month: str):
     uow = UnitOfWork()
     KpiService(uow).calculate_for_month(month)
@@ -72,3 +68,16 @@ def _recalculate_kpi_bg(month: str):
 async def recalculate_kpi_background(month: str, background_tasks: BackgroundTasks):
     background_tasks.add_task(_recalculate_kpi_bg, month)
     return {"status": "accepted", "month": month, "method": "BackgroundTasks"}
+
+# Проверка статуса задачи Celery (Вариант А)
+if CELERY_AVAILABLE:
+    from src.worker import celery_app
+
+    @app.get("/tasks/{task_id}", tags=["KPI (Variant A)"])
+    def get_task_status(task_id: str):
+        result = celery_app.AsyncResult(task_id)
+        return {
+            "task_id": task_id,
+            "status": result.status,
+            "result": result.result if result.ready() else None
+        }

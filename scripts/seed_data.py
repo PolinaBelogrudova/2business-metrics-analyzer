@@ -81,6 +81,7 @@ def seed_sales(
         cost = revenue * Decimal(str(round(random.uniform(0.4, 0.9), 2)))
         sale = Sale(
             sale_date=sale_date,
+            month=sale_date.strftime("%Y-%m"),
             revenue=revenue,
             cost=cost.quantize(Decimal("0.01")),
             orders_count=random.randint(1, 20),

@@ -2,88 +2,80 @@ import pytest
 from datetime import date
 from decimal import Decimal
 
-from src.domain.exceptions import NotFoundError
-from src.schemas.sale import SaleCreate
+from src.domain.exceptions import NotFoundError, ValidationError
+from src.schemas.sale import SaleCreate, SaleUpdate
 from src.services.sale_service import SaleService
-from src.models.sale import Sale
 
-# 1. Фейковый репозиторий (вместо реальной БД)
-class FakeSaleRepository:
-    def __init__(self):
-        self.items: dict[int, Sale] = {}
-        self._next_id = 1
 
-    def add(self, sale: Sale) -> None:
-        sale.id = self._next_id
-        self.items[sale.id] = sale
-        self._next_id += 1
-
-    def get(self, sale_id: int) -> Sale | None:
-        return self.items.get(sale_id)
-
-    def delete(self, sale_id: int) -> None:
-        self.items.pop(sale_id, None)
-
-    def list_by_month(self, month: str) -> list[Sale]:
-        return [s for s in self.items.values() if s.month == month]
-
-# 2. Фейковый UnitOfWork
-class FakeUnitOfWork:
-    def __init__(self):
-        self.sales = FakeSaleRepository()
-        self.committed = False
-
-    def __enter__(self):
-        return self
-
-    def __exit__(self, exc_type, exc, tb):
-        pass
-
-    def commit(self):
-        self.committed = True
-
-# 3. Фикстуры
-@pytest.fixture
-def uow():
-    return FakeUnitOfWork()
-
-@pytest.fixture
-def service(uow):
-    return SaleService(uow)
-
-# 4. Тесты
-def test_create_sale_success(service, uow):
-    data = SaleCreate(
+def valid_sale_data(**overrides):
+    data = dict(
         sale_date=date(2026, 1, 15),
         month="2026-01",
-        revenue=Decimal("100.00"),
-        cost=Decimal("50.00"),
-        orders_count=2,
-        user_id=1,
-        product_id=1
+        revenue=Decimal("150000.00"),
+        cost=Decimal("80000.00"),
+        orders_count=45,
+        user_id=3,
+        product_id=1,
     )
-    result = service.create(data)
-    
-    assert result.id == 1
-    assert result.revenue == Decimal("100.00")
-    assert uow.committed is True
+    data.update(overrides)
+    return SaleCreate(**data)
 
-def test_get_sale_not_found(service):
-    with pytest.raises(NotFoundError, match="Продажа 999 не найдена"):
-        service.get(999)
 
-def test_delete_sale_success(service, uow):
-    data = SaleCreate(
-        sale_date=date(2026, 1, 15),
-        month="2026-01",
-        revenue=Decimal("100.00"),
-        cost=Decimal("50.00"),
-        orders_count=2,
-        user_id=1,
-        product_id=1
-    )
-    created = service.create(data)
-    service.delete(created.id)
-    
+def test_create_valid(uow):
+    svc = SaleService(uow)
+    result = svc.create(valid_sale_data())
+    assert result.id is not None
+    assert result.revenue == Decimal("150000.00")
+
+
+def test_create_negative_revenue():
+    with pytest.raises(Exception):
+        valid_sale_data(revenue=Decimal("-1.00"))
+
+
+def test_create_unknown_product(uow):
+    svc = SaleService(uow)
+    with pytest.raises(ValidationError):
+        svc.create(valid_sale_data(product_id=999999))
+
+
+def test_get_not_found(uow):
+    svc = SaleService(uow)
     with pytest.raises(NotFoundError):
-        service.get(created.id)
+        svc.get(999999)
+
+
+def test_update_sale(uow):
+    svc = SaleService(uow)
+    created = svc.create(valid_sale_data())
+    updated = svc.update(created.id, SaleUpdate(revenue=Decimal("200000.00")))
+    assert updated.revenue == Decimal("200000.00")
+
+
+def test_update_not_found(uow):
+    svc = SaleService(uow)
+    with pytest.raises(NotFoundError):
+        svc.update(999999, SaleUpdate(revenue=Decimal("1.00")))
+
+
+def test_delete_sale(uow):
+    svc = SaleService(uow)
+    created = svc.create(valid_sale_data())
+    svc.delete(created.id)
+    with pytest.raises(NotFoundError):
+        svc.get(created.id)
+
+
+def test_delete_not_found(uow):
+    svc = SaleService(uow)
+    with pytest.raises(NotFoundError):
+        svc.delete(999999)
+
+
+def test_list_by_month(uow):
+    svc = SaleService(uow)
+    svc.create(valid_sale_data())
+    svc.create(valid_sale_data(sale_date=date(2026, 2, 10), month="2026-02"))
+    result = svc.list_by_month("2026-01")
+    assert len(result) == 1
+    assert result[0].month == "2026-01"

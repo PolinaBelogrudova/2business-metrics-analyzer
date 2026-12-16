@@ -1,6 +1,8 @@
 from src.database import SessionLocal
 from src.repositories.sale import SqlSaleRepository
-from src.repositories.kpi import SqlKpiRepository  # <-- Добавляем импорт
+from src.repositories.kpi import SqlKpiRepository
+from src.repositories.product import SqlProductRepository
+
 
 class UnitOfWork:
     def __init__(self, session_factory=SessionLocal):
@@ -9,7 +11,8 @@ class UnitOfWork:
     def __enter__(self):
         self.session = self.session_factory()
         self.sales = SqlSaleRepository(self.session)
-        self.kpi = SqlKpiRepository(self.session)  # <-- ВОТ ЭТА СТРОКА
+        self.kpi = SqlKpiRepository(self.session)
+        self.products = SqlProductRepository(self.session)
         return self
 
     def __exit__(self, exc_type, exc, tb):

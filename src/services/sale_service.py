@@ -3,16 +3,14 @@ from src.schemas.sale import SaleCreate, SaleUpdate, SaleRead
 from src.models.sale import Sale
 from src.uow import UnitOfWork
 
+
 class SaleService:
     def __init__(self, uow: UnitOfWork):
         self.uow = uow
 
     def create(self, data: SaleCreate) -> SaleRead:
         with self.uow:
-            # Проверка существования товара (пока заглушка, так как нет ProductRepository)
-            # if not self.uow.products.get(data.product_id):
-            #     raise ValidationError(f"Товар {data.product_id} не существует", field="product_id")
-            
+            self._ensure_product_exists(data.product_id)
             sale = Sale(**data.model_dump())
             self.uow.sales.add(sale)
             self.uow.commit()
@@ -27,7 +25,10 @@ class SaleService:
 
     def list_by_month(self, month: str) -> list[SaleRead]:
         with self.uow:
-            return [SaleRead.model_validate(s) for s in self.uow.sales.list_by_month(month)]
+            return [
+                SaleRead.model_validate(s)
+                for s in self.uow.sales.list_by_month(month)
+            ]
 
     def update(self, sale_id: int, data: SaleUpdate) -> SaleRead:
         with self.uow:
@@ -45,3 +46,10 @@ class SaleService:
                 raise NotFoundError(f"Продажа {sale_id} не найдена")
             self.uow.sales.delete(sale_id)
             self.uow.commit()
+
+    def _ensure_product_exists(self, product_id: int) -> None:
+        if not self.uow.products.get(product_id):
+            raise ValidationError(
+                f"Товар {product_id} не существует",
+                field="product_id",
+            )

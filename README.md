@@ -19,8 +19,9 @@ business-metrics-analyzer
 - README.md # Документация проекта
 - requirements.txt # Зависимости Python
 - alembic.ini # Конфигурация Alembic
-- lembic/ # Миграции базы данных/ env.py # Окружение Alembic / script.py.mako # Шаблон миграций/ versions/ # Файлы миграций / 0d46a534c076_init_tables.py
-- src/ # Исходный код / init.py / database.py # Подключение к БД (SQLAlchemy) / queries.py # Аналитические запросы / seed.py # Скрипт генерации данных
+- pytest.ini # Конфигурация pytest и coverage
+- alembic/ # Миграции базы данных/ env.py # Окружение Alembic / script.py.mako # Шаблон миграций/ versions/ # Файлы миграций / 0d46a534c076_init_tables.py
+- src/ # Исходный код / init.py / database.py # Подключение к БД (SQLAlchemy) / queries.py # Аналитические запросы / seed.py # Скрипт генерации данных / domain/ # Доменный слой / services/ # Сервисный слой / repositories/ # Слой Repository
 - models/ # Модели SQLAlchemy 2.0 / init.py / role.py # Роли пользователей / user.py # Пользователи / category.py # Категории товаров / product.py # Товары / sale.py # Продажи / report.py # Отчёты / metric_setting.py # Настройки метрик / kpi.py # KPI показатели
 - scripts/ # Скрипты / seed_data.py # Генерация тестовых данных (Faker) / reset_db.py # Очистка базы данных
 - tests/ # Тесты / init.py / test_queries.py # Тесты аналитических запросов
